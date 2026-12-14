@@ -294,7 +294,8 @@ def render_handwriting_video(
             if t < st.t0:
                 continue
             raw_u = 1.0 if t >= st.t1 else (t - st.t0) / max(st.t1 - st.t0, 1e-6)
-            u_new = min(1.0, max(drawn_u[idx], raw_u))
+            eased_u = 0.35 * raw_u + 0.65 * (0.5 - 0.5 * math.cos(math.pi * raw_u))
+            u_new = min(1.0, max(drawn_u[idx], eased_u))
             if u_new > drawn_u[idx] + 1e-4:
                 pt = _draw_stroke_span(canvas, st, drawn_u[idx], u_new)
                 drawn_u[idx] = u_new

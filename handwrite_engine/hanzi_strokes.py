@@ -21,17 +21,24 @@ def _fetch_hanzi_json(char: str) -> dict:
     if cache_file.exists():
         return json.loads(cache_file.read_text(encoding="utf-8"))
     enc = urllib.parse.quote(char)
-    url = f"https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/{enc}.json"
-    res = subprocess.run(
-        ["curl", "-sL", "--fail", "--max-time", "12", url],
-        capture_output=True,
-        text=True,
-    )
-    if res.returncode != 0 or not res.stdout.strip().startswith("{"):
-        raise RuntimeError(f"Failed to fetch stroke data for '{char}': {res.stderr}")
-    data = json.loads(res.stdout)
-    cache_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    return data
+    urls = [
+        f"https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/{enc}.json",
+        f"https://unpkg.com/hanzi-writer-data@2.0/{enc}.json",
+    ]
+    last_err = ""
+    for attempt in range(3):
+        url = urls[attempt % len(urls)]
+        res = subprocess.run(
+            ["curl", "-sL", "--fail", "--max-time", "12", url],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0 and res.stdout.strip().startswith("{"):
+            data = json.loads(res.stdout)
+            cache_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            return data
+        last_err = res.stderr
+    raise RuntimeError(f"Failed to fetch stroke data for '{char}': {last_err}")
 
 
 def catmull_rom_chain(pts: Stroke, samples_per_seg: int = 8) -> Stroke:

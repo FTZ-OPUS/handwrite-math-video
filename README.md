@@ -13,6 +13,14 @@
 | ![Gemini Limit Preview](demos/preview_gemini_limit.png) | ![Kimi ODE Preview](demos/preview_kimi_ode.png) |
 | [▶️ 下载/观看 demo_gemini_limit.mp4](demos/demo_gemini_limit.mp4) | [▶️ 下载/观看 demo_kimi_ode.mp4](demos/demo_kimi_ode.mp4) |
 
+
+### 🆕 v2 升级：0.8× 真人手写节奏 + 手绘数形结合草图
+- 每笔加入 **Minimum-Jerk S 曲线加减速**与行间自然思考停顿，书写节奏更像真人老师。
+- 新增 `sketch_strokes.py`（支持蓝黑/墨绿/红笔三色手绘坐标系、函数曲线、圆弧、虚线箭头、空心点与公式标注）：
+
+![v2 Hand-Drawn Sketch Preview](demos/preview_v2_sketch.png)
+[▶️ 下载/观看 demo_v2_sketch.mp4](demos/demo_v2_sketch.mp4)
+
 ---
 
 ## ✨ 核心特性

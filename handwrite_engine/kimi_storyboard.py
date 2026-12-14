@@ -19,6 +19,7 @@ from layout_engine import (
 )
 from latex_parser import parse_math_latex, parse_mixed_line
 from renderer import render_handwriting_video, draw_simple_printed_problem
+from sketch_strokes import emit_sketch
 
 KIMI_URL = os.environ.get("LLM_API_URL", "https://api.openai.com/v1/chat/completions")
 KIMI_KEY = os.environ.get("LLM_API_KEY", "sk-your-api-key")
@@ -49,7 +50,24 @@ SYSTEM_PROMPT = """你是一位顶尖大学数学名师，擅长在考研/高校
    - 常见符号 `\\neq,\\leq,\\geq,\\pm,\\cdot,\\cdots,\\times,\\to,\\Rightarrow,\\Leftrightarrow,\\infty,\\because,\\therefore,\\in,\\subset,\\forall,\\exists,\\partial`
    - **禁止**使用复杂环境（如 `\\begin{cases}`、`\\begin{matrix}`、`\\begin{aligned}`、`\\xrightarrow`、`\\overset`、`\\boxed`），如需分段或对齐，请拆成多条 `display` 行来写！
 4. **严禁在 `display`/`final` 里写 `\text{...}` 或长段中文**：中文说明一律放在 `text` 行，`display` 和 `final` 行只放简洁纯净的数学公式（不要写 `$`、不要写 `\text{}`）。
-5. **单行 display 公式长度**：每条 `display` 公式尽量不要过长（不超过 55 个字符等效宽度），长连等式拆成两行，第二行以 `= ...` 开头。
+5. **数形结合手绘配图（可选，适合画图的题强烈推荐加 1 幅）**：
+   如果题目涉及函数图像、几何区域、切线、积分面积、微分方程积分曲线、解析几何或复平面，可在合适步骤后插入 1 个 `{"kind": "sketch", ...}` 块：
+   ```json
+   {
+     "kind": "sketch",
+     "xlim": [-3, 3], "ylim": [-2.5, 2.5], "equal_aspect": true, "axes": true,
+     "elements": [
+       {"type": "arc", "cx": 0, "cy": 0, "r": 1.8, "a0": 5, "a1": 175, "color": "teal"},
+       {"type": "curve", "points": [[-2, 4], [-1, 1], [0, 0], [1, 1], [2, 4]], "color": "ink"},
+       {"type": "line", "x0": 0, "y0": 0, "x1": 1.2, "y1": 1.2, "color": "red", "dashed": true, "arrow": true},
+       {"type": "hole", "x": 1.8, "y": 0, "color": "red"},
+       {"type": "dot", "x": 1, "y": 1, "color": "red"},
+       {"type": "label", "x": 1.2, "y": 1.5, "text": "y=x^2", "color": "teal"}
+     ]
+   }
+   ```
+   - `color` 可选 `"ink"`（蓝黑）、`"teal"`（墨绿）、`"red"`（红笔）；纯代数/抽象证明题不需要强行画图。
+6. **单行 display 公式长度**：每条 `display` 公式尽量不要过长（不超过 55 个字符等效宽度），长连等式拆成两行，第二行以 `= ...` 开头。
 
 【示例输出】
 {
@@ -155,7 +173,7 @@ def build_strokes_from_storyboard(sb: dict, seed: int = 2026) -> Tuple[List[Time
     t = 0.45
     left_x = 300.0
     max_w = 1280.0
-    speed = 1.75  # brisk, comfortable teacher pace
+    speed = 1.32  # 0.8x natural human teacher pace
 
     y = 305.0
     for item in lines:
@@ -175,7 +193,13 @@ def build_strokes_from_storyboard(sb: dict, seed: int = 2026) -> Tuple[List[Time
                     y += (asc - sz * 0.95)
                 t = row_node.emit(left_x + indent, y, sz, t, rng, strokes, INK_BLUE_BLACK, speed=speed)
                 y += max(78.0, desc + sz * 1.15)
+            t += rng.uniform(0.42, 0.58)
+
+        elif kind == "sketch":
             t += 0.30
+            t = emit_sketch(item, box_x=430.0, box_y=y - 10.0, box_w=920.0, box_h=500.0, t=t, rng=rng, out=strokes, speed=1.22)
+            y += 535.0
+            t += 0.45
 
         elif kind in ("display", "final"):
             sz = 45.0 if kind == "final" else 43.0
@@ -203,7 +227,7 @@ def build_strokes_from_storyboard(sb: dict, seed: int = 2026) -> Tuple[List[Time
                 ul_x0 = max(dx, dx + nw - min(nw, 240.0))
                 t = build_underline_strokes(ul_x0, dx + nw + 8, y + desc + 10, t, rng, strokes, INK_RED, double=True, speed=1.2)
             y += max(96.0, desc + sz * 1.32)
-            t += 0.42
+            t += rng.uniform(0.50, 0.66)
 
     return strokes, header, problem
 
