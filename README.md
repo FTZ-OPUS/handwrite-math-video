@@ -1,5 +1,48 @@
 # ✍️ Handwritten Math Exam Video Generator（纯代码逐笔手写数学解题视频引擎）
 
+## v3 · 手写带你算
+
+输入文字题或拍照上传，无需提供答案。模型识题、独立求解并复核，再按讲解节奏逐笔写出推导。支持长方形、圆、函数曲线、坐标轴和关键点标注。原有 `cli.py` 与 v2 示例保留。
+
+[观看新版实测视频 · 长方形面积最值（87.8 秒，含中文讲解）](demos/v3-rectangle.mp4) · [源码](v3/run.py) · [测试](v3/test_pipeline.py)
+
+![逐笔配图实测](demos/v3-preview.jpg)
+
+### 快速开始
+
+推荐 Python 3.12，系统需安装带 libx264 的 FFmpeg 和 ffprobe。Linux 建议安装 Noto Serif CJK。先在终端设置 `LLM_API_KEY` 和 `LLM_MODEL`，图片输入需要多模态模型。可用 `LLM_API_URL` 指定完整的 OpenAI 兼容 chat/completions 地址，默认使用 OpenAI 接口。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-v3.txt
+python v3/run.py --prompt "长方形周长为36厘米，用配方法求面积最大值" --dub --out rectangle.mp4
+python v3/run.py --image question.png --prompt "请逐步推导" --out answer.mp4
+python v3/test_pipeline.py
+```
+
+去掉 `--dub` 即生成无声视频。读图和复核可用 `VISION_MODEL`、`VISION_API_URL`、`VISION_API_KEY`，解题用 `SOLVE_` 前缀，备用用 `FALLBACK_` 前缀。未指定的字段逐项继承 `LLM_` 设置。使用不同服务商时请成套指定地址和对应密钥，避免把默认密钥发给其他服务商。命令行从环境变量读取配置，不会自动加载 .env 文件。
+
+题目将提交给所配置的模型，配音使用在线 Edge TTS，汉字笔顺首次按需下载。复核和配音并行，未通过的草稿不会用于出片。AI 仍可能误读题目或算错，请核对结果。
+
+### 四核 CPU 实测
+
+| 对比条件 | 优化前 | 优化后 | 耗时缩短 |
+| --- | ---: | ---: | ---: |
+| 相同板书、时间轴和音频，渲染编码及合成 | 79.6 秒 | 34.4 秒 | 56.8% |
+| 两次不同题目的端到端任务，仅供参考 | 148.6 秒 | 91 秒 | 38.8% |
+
+同稿测试输出均为 1920 × 1080、24 FPS、2229 帧，音轨校验一致，文件从 4.7 MiB 增至 5.8 MiB。端到端测试的成片分别长 95.3 和 87.8 秒，模型响应、服务器负载和题目难度都会影响总耗时。
+
+- 复核与最多 8 路语音合成并行，各轮草稿独立保存。
+- 缓存奇偶行对齐的 YUV 图层，只刷新笔画所在区域，滚屏时复用已写内容。
+- FFmpeg 四线程 H.264 编码，同时生成 AAC 音轨，最后直接封装 MP4。
+
+---
+
+
+## v2 · 原版使用说明
+
 用 **纯 Python（Pillow + NumPy + FFmpeg）+ 任意 OpenAI 兼容大模型（推荐 Kimi / Gemini / GPT）**，将任意大学数学 / 考研 / 高考题目与解析，全自动生成 **1080p 真实答题卡逐笔手写推导视频**。
 
 > 无需任何视频生成模型、无需 GPU、2 核 CPU 服务器 50~70 秒即可全自主渲染一条 1080p MP4！
